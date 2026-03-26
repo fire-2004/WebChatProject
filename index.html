@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Web Chat - Discord Clone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { overscroll-behavior-y: contain; }
+        /* Kustom scrollbar untuk gaya discord */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans overflow-hidden">
+
+    <div id="login-screen" class="flex items-center justify-center h-[100dvh] bg-gray-900 absolute inset-0 z-50">
+        <div class="bg-gray-800 p-8 rounded-xl shadow-lg text-center max-w-sm w-full mx-4">
+            <h1 class="text-3xl font-bold mb-2 text-indigo-400">Web Chat</h1>
+            <p class="text-gray-400 mb-6 text-sm">Masuk untuk mulai mengobrol</p>
+            <button id="login-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded transition">
+                Login dengan Google
+            </button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden flex h-[100dvh] w-full relative">
+        
+        <div id="sidebar" class="bg-gray-800 w-72 flex-shrink-0 flex flex-col fixed md:relative h-full z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900 shadow-sm">
+                <h2 class="font-bold text-lg">Teman Chat</h2>
+                <button id="add-friend-btn" class="text-indigo-400 hover:text-indigo-300 bg-gray-800 p-2 rounded-full" title="Tambah Teman">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                </button>
+            </div>
+            
+            <div id="friends-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                </div>
+
+            <div class="bg-gray-900 p-3 border-t border-gray-700 flex items-center justify-between">
+                <div class="flex items-center space-x-3 overflow-hidden cursor-pointer" id="profile-area" title="Klik untuk ganti foto profil">
+                    <img id="my-avatar" src="https://via.placeholder.com/40" class="w-10 h-10 rounded-full object-cover border-2 border-transparent hover:border-indigo-400 transition" alt="Profile">
+                    <div class="flex flex-col truncate">
+                        <span id="my-name" class="font-semibold text-sm truncate">User Name</span>
+                        <span class="text-xs text-gray-400 flex items-center gap-1">
+                            UID: <span id="my-uid" class="font-mono text-indigo-300">------</span>
+                        </span>
+                    </div>
+                </div>
+                <button id="logout-btn" class="text-red-400 hover:text-red-300 p-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col h-full bg-gray-700 w-full relative">
+            <div class="bg-gray-800 p-4 shadow flex items-center border-b border-gray-600">
+                <button id="menu-btn" class="md:hidden mr-4 text-gray-300 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <div id="chat-header-info" class="hidden flex items-center space-x-3">
+                    <div class="relative">
+                        <img id="chat-avatar" src="" class="w-10 h-10 rounded-full object-cover">
+                        <div id="chat-status-indicator" class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-800"></div>
+                    </div>
+                    <div>
+                        <h3 id="chat-name" class="font-bold">Pilih Teman</h3>
+                        <p id="chat-status" class="text-xs text-gray-400">Silakan pilih teman di samping</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="h-full flex items-center justify-center text-gray-400 flex-col">
+                    <svg class="w-16 h-16 mb-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    <p>Mulai percakapan baru</p>
+                </div>
+            </div>
+
+            <div id="input-area" class="p-4 bg-gray-800 hidden">
+                <form id="chat-form" class="flex space-x-2">
+                    <input type="text" id="message-input" class="flex-1 bg-gray-700 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Ketik pesan..." autocomplete="off">
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-3 font-semibold transition">Kirim</button>
+                </form>
+            </div>
+        </div>
+        
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, where, onSnapshot, addDoc, orderBy, serverTimestamp, updateDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // Konfigurasi dari kamu
+        const firebaseConfig = {
+            apiKey: "AIzaSyDUs1G-nzJwL78GsaUQX-BmbRz6QSW6_kU",
+            authDomain: "testing-eb8f6.firebaseapp.com",
+            projectId: "testing-eb8f6",
+            storageBucket: "testing-eb8f6.firebasestorage.app",
+            messagingSenderId: "264152153312",
+            appId: "1:264152153312:web:75fbc799ee8bd4fa5f2485",
+            measurementId: "G-Y6JKT7W4TK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // State Global
+        let currentUserData = null;
+        let currentChatId = null;
+        let activeFriendUid = null;
+        let messagesUnsubscribe = null;
+        let friendsUnsubscribe = null;
+
+        // --- DOM Elements ---
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const menuBtn = document.getElementById('menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const addFriendBtn = document.getElementById('add-friend-btn');
+        const profileArea = document.getElementById('profile-area');
+        
+        // --- Helper Function: Buat Custom UID ---
+        function generateCustomUID() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        // --- Helper Function: Format Waktu ---
+        function formatTime(timestamp) {
+            if (!timestamp) return '';
+            const date = timestamp.toDate();
+            return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+        function formatLastSeen(timestamp) {
+            if (!timestamp) return 'Tidak diketahui';
+            const date = timestamp.toDate();
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000 / 60); // menit
+            if (diff < 1) return 'Baru saja';
+            if (diff < 60) return `${diff} mnt lalu`;
+            if (diff < 1440) return `${Math.floor(diff/60)} jam lalu`;
+            return date.toLocaleDateString('id-ID');
+        }
+
+        // --- AUTH & USER MANAGEMENT ---
+        loginBtn.addEventListener('click', () => {
+            const provider = new GoogleAuthProvider();
+            signInWithPopup(auth, provider).catch(error => alert("Login gagal: " + error.message));
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            if (auth.currentUser) {
+                // Set offline sebelum logout
+                await updateDoc(doc(db, "users", auth.currentUser.uid), {
+                    isOnline: false,
+                    lastSeen: serverTimestamp()
+                });
+            }
+            signOut(auth);
+        });
+
+        // Set Offline saat browser ditutup
+        window.addEventListener('beforeunload', () => {
+            if (auth.currentUser) {
+                updateDoc(doc(db, "users", auth.currentUser.uid), {
+                    isOnline: false,
+                    lastSeen: serverTimestamp()
+                });
+            }
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                loginScreen.classList.add('hidden');
+                appScreen.classList.remove('hidden');
+                
+                // Cek atau buat profil user di Firestore
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (!userSnap.exists()) {
+                    const newCustomUID = generateCustomUID();
+                    currentUserData = {
+                        customUid: newCustomUID,
+                        googleUid: user.uid,
+                        displayName: user.displayName,
+                        photoURL: user.photoURL,
+                        isOnline: true,
+                        lastSeen: serverTimestamp(),
+                        border: "default",
+                        description: "Halo, saya menggunakan Web Chat!"
+                    };
+                    await setDoc(userRef, currentUserData);
+                } else {
+                    currentUserData = userSnap.data();
+                    await updateDoc(userRef, { isOnline: true });
+                }
+
+                // Update UI Profil Bawah
+                document.getElementById('my-name').textContent = currentUserData.displayName;
+                document.getElementById('my-avatar').src = currentUserData.photoURL;
+                document.getElementById('my-uid').textContent = currentUserData.customUid;
+
+                loadFriends();
+            } else {
+                loginScreen.classList.remove('hidden');
+                appScreen.classList.add('hidden');
+                if (friendsUnsubscribe) friendsUnsubscribe();
+                if (messagesUnsubscribe) messagesUnsubscribe();
+            }
+        });
+
+        // --- GANTI FOTO PROFIL (Sederhana via URL) ---
+        profileArea.addEventListener('click', async () => {
+            const newPhotoURL = prompt("Masukkan URL gambar untuk Foto Profil (Pastikan link gambar valid):", currentUserData.photoURL);
+            if (newPhotoURL && newPhotoURL !== currentUserData.photoURL) {
+                await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: newPhotoURL });
+                document.getElementById('my-avatar').src = newPhotoURL;
+                currentUserData.photoURL = newPhotoURL;
+                alert("Foto profil berhasil diubah!");
+            }
+        });
+
+        // --- ADD FRIEND (Via Custom UID) ---
+        addFriendBtn.addEventListener('click', async () => {
+            const targetUid = prompt(`UID Kamu: ${currentUserData.customUid}\n\nMasukkan Custom UID teman yang ingin ditambahkan (6 Karakter):`);
+            if (!targetUid) return;
+            if (targetUid.toUpperCase() === currentUserData.customUid) {
+                return alert("Tidak bisa menambahkan diri sendiri!");
+            }
+
+            // Cari user berdasarkan customUid
+            const q = query(collection(db, "users"), where("customUid", "==", targetUid.toUpperCase()));
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                alert("User dengan UID tersebut tidak ditemukan!");
+                return;
+            }
+
+            const friendData = querySnapshot.docs[0].data();
+            const friendGoogleUid = friendData.googleUid;
+
+            // Simpan relasi teman di collection user
+            await setDoc(doc(db, `users/${auth.currentUser.uid}/friends`, friendGoogleUid), { addedAt: serverTimestamp() });
+            // Opsional: Simpan juga di target teman (mutual)
+            await setDoc(doc(db, `users/${friendGoogleUid}/friends`, auth.currentUser.uid), { addedAt: serverTimestamp() });
+            
+            alert(`Berhasil menambahkan ${friendData.displayName} sebagai teman!`);
+        });
+
+        // --- LOAD FRIENDS (Realtime) ---
+        function loadFriends() {
+            const friendsRef = collection(db, `users/${auth.currentUser.uid}/friends`);
+            friendsUnsubscribe = onSnapshot(friendsRef, async (snapshot) => {
+                const friendsContainer = document.getElementById('friends-list');
+                friendsContainer.innerHTML = '';
+
+                if (snapshot.empty) {
+                    friendsContainer.innerHTML = `<div class="text-xs text-center text-gray-500 mt-4">Belum ada teman.<br>Klik tombol + untuk menambah.</div>`;
+                    return;
+                }
+
+                for (const friendDoc of snapshot.docs) {
+                    const fUid = friendDoc.id; // Google UID teman
+                    
+                    // Listen to friend's profile realtime for online status
+                    onSnapshot(doc(db, "users", fUid), (fSnap) => {
+                        const fData = fSnap.data();
+                        if(!fData) return;
+
+                        // Cek apakah elemen teman sudah ada di UI, jika belum buat
+                        let friendDiv = document.getElementById(`friend-${fUid}`);
+                        if (!friendDiv) {
+                            friendDiv = document.createElement('div');
+                            friendDiv.id = `friend-${fUid}`;
+                            friendDiv.className = "flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-700 cursor-pointer transition relative group";
+                            friendsContainer.appendChild(friendDiv);
+
+                            friendDiv.addEventListener('click', () => openChat(fData));
+                        }
+
+                        // Update Status Indicator (Green/Gray)
+                        const statusColor = fData.isOnline ? "bg-green-500" : "bg-gray-500";
+                        
+                        friendDiv.innerHTML = `
+                            <div class="relative">
+                                <img src="${fData.photoURL}" class="w-10 h-10 rounded-full object-cover">
+                                <div class="absolute bottom-0 right-0 w-3 h-3 ${statusColor} rounded-full border-2 border-gray-800"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-semibold text-sm truncate">${fData.displayName}</h4>
+                                <p class="text-xs text-gray-400 truncate">${fData.isOnline ? 'Online' : 'Terakhir: ' + formatLastSeen(fData.lastSeen)}</p>
+                            </div>
+                        `;
+                    });
+                }
+            });
+        }
+
+        // --- BUKA CHAT ---
+        function openChat(friendData) {
+            // Tutup sidebar di mobile
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+
+            activeFriendUid = friendData.googleUid;
+            
+            // Generate Chat ID (Sort UID Google agar sama untuk kedua belah pihak)
+            const uids = [auth.currentUser.uid, activeFriendUid].sort();
+            currentChatId = `${uids[0]}_${uids[1]}`;
+
+            // Update Header
+            document.getElementById('chat-header-info').classList.remove('hidden');
+            document.getElementById('input-area').classList.remove('hidden');
+            document.getElementById('chat-avatar').src = friendData.photoURL;
+            document.getElementById('chat-name').textContent = friendData.displayName;
+            
+            const statusInd = document.getElementById('chat-status-indicator');
+            statusInd.className = `absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-800 ${friendData.isOnline ? 'bg-green-500' : 'bg-gray-500'}`;
+            document.getElementById('chat-status').textContent = friendData.isOnline ? 'Sedang Online' : 'Terakhir terlihat: ' + formatLastSeen(friendData.lastSeen);
+
+            loadMessages();
+        }
+
+        // --- LOAD MESSAGES ---
+        function loadMessages() {
+            if (messagesUnsubscribe) messagesUnsubscribe();
+
+            const messagesRef = collection(db, `chats/${currentChatId}/messages`);
+            const q = query(messagesRef, orderBy("timestamp", "asc"));
+
+            const container = document.getElementById('messages-container');
+            container.innerHTML = ''; // Kosongkan saat load chat baru
+
+            messagesUnsubscribe = onSnapshot(q, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        const msg = change.doc.data();
+                        const isMe = msg.senderId === auth.currentUser.uid;
+                        
+                        const msgDiv = document.createElement('div');
+                        msgDiv.className = `flex ${isMe ? 'justify-end' : 'justify-start'} mb-4`;
+                        
+                        msgDiv.innerHTML = `
+                            <div class="max-w-[75%] rounded-lg px-4 py-2 shadow ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-gray-600 text-white rounded-bl-none'} break-words">
+                                <p class="text-sm">${msg.text}</p>
+                                <span class="text-[10px] opacity-70 mt-1 block text-right">${formatTime(msg.timestamp)}</span>
+                            </div>
+                        `;
+                        container.appendChild(msgDiv);
+                    }
+                });
+                // Scroll ke bawah
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        // --- SEND MESSAGE ---
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            
+            if (text && currentChatId) {
+                input.value = ''; // Kosongkan input
+                // Teks dikirim normal tanpa direverse
+                await addDoc(collection(db, `chats/${currentChatId}/messages`), {
+                    text: text, 
+                    senderId: auth.currentUser.uid,
+                    timestamp: serverTimestamp()
+                });
+            }
+        });
+
+        // --- UI TOGGLES (Mobile Menu) ---
+        menuBtn.addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        });
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
